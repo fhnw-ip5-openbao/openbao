@@ -10,7 +10,7 @@ type Name string
 
 const (
 	Health                 Name = "health"
-	KVv2Integrity          Name = "kv_integrity"
+	KVv2Integrity          Name = "kv_v2_integrity"
 	Namespace              Name = "namespace"
 	RecoveryKeyRotation    Name = "recovery_key_rotation"
 	MixedVersionForwarding Name = "mixed_version_forwarding"
