@@ -21,7 +21,7 @@ func NewKVv2IntegrityCheck() Check {
 	return &KVv2IntegrityCheck{}
 }
 
-func (k *KVv2IntegrityCheck) Name() Name {
+func (k *KVv2IntegrityCheck) Name() CheckName {
 	return KVv2Integrity
 }
 

@@ -2,7 +2,6 @@ package upgrade
 
 import (
 	"context"
-	"fmt"
 	"testing"
 	"time"
 
@@ -10,6 +9,7 @@ import (
 	"github.com/openbao/openbao/sdk/v2/helper/testcluster"
 	"github.com/openbao/openbao/sdk/v2/helper/testcluster/docker"
 	"github.com/openbao/openbao/sdk/v2/helper/testhelpers/upgrade"
+	"github.com/openbao/openbao/sdk/v2/helper/testhelpers/upgrade/checks"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -41,7 +41,14 @@ func runUpgradeScenario(t *testing.T, scenario *upgrade.ScenarioConfig, binary s
 	nodes := cluster.Nodes()
 	client := nodes[0].APIClient()
 
-	runScenarioChecks(t, cluster, scenario.Before)
+	checkCtx := &checks.CheckContext{
+		Cluster: cluster,
+	}
+
+	// Before
+	runChecks(t, scenario.Checks, func(ctx context.Context, c checks.Check) error {
+		return c.Before(ctx, checkCtx)
+	})
 
 	switch scenario.UpgradeMode {
 	case upgrade.UpgradeModeInPlace:
@@ -81,7 +88,10 @@ func runUpgradeScenario(t *testing.T, scenario *upgrade.ScenarioConfig, binary s
 			require.NoError(t, err, "failed upgrading node %v", index)
 		}()
 
-		runScenarioChecks(t, cluster, scenario.AfterNode)
+		// AfterNode
+		runChecks(t, scenario.Checks, func(ctx context.Context, c checks.Check) error {
+			return c.AfterNode(ctx, checkCtx)
+		})
 	}
 
 	// Find active leader.
@@ -92,12 +102,16 @@ func runUpgradeScenario(t *testing.T, scenario *upgrade.ScenarioConfig, binary s
 
 	client = nodes[activeIdx].APIClient()
 
+	// TODO (P5) KVv2 still static in the code (implement Check for)
 	// Ensure we can read the secret.
 	value, err := client.KVv2("kv").Get(t.Context(), "a/key")
 	require.NoError(t, err, "failed reading k/v key")
 	require.Equal(t, value.Data["value"], "known-value")
 
-	runScenarioChecks(t, cluster, scenario.After)
+	// After
+	runChecks(t, scenario.Checks, func(ctx context.Context, c checks.Check) error {
+		return c.After(ctx, checkCtx)
+	})
 }
 
 func scenarioDockerOptions(t *testing.T, scenario *upgrade.ScenarioConfig) *docker.DockerClusterOptions {
@@ -118,7 +132,7 @@ func scenarioDockerOptions(t *testing.T, scenario *upgrade.ScenarioConfig) *dock
 
 	switch scenario.Storage {
 	case "raft":
-		// TODO (P5): is raft by default?
+		// TODO (P5): raft is default -> no explicit config
 	case "pebbledb":
 		opts.Storage = docker.PebbleStorage{}
 	case "postgresql":
@@ -141,9 +155,10 @@ func scenarioDockerOptions(t *testing.T, scenario *upgrade.ScenarioConfig) *dock
 	return opts
 }
 
-func runScenarioChecks(t *testing.T, dc *docker.DockerCluster, checks []string) {
-	for _, check := range checks {
-		// TODO (P5): implement real check
-		fmt.Printf("Run check: %s\n", check)
+func runChecks(t *testing.T,
+	allChecks []checks.Check, run func(ctx context.Context, cc checks.Check) error) {
+	for _, check := range allChecks {
+		err := run(t.Context(), check)
+		require.NoError(t, err, "check %q failed", check.Name())
 	}
 }

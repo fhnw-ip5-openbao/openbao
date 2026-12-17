@@ -15,7 +15,7 @@ func NewHealthCheck() Check {
 	return &HealthCheck{}
 }
 
-func (h *HealthCheck) Name() Name {
+func (h *HealthCheck) Name() CheckName {
 	return Health
 }
 
