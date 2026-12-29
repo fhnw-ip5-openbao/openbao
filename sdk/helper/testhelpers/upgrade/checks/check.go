@@ -36,7 +36,9 @@ func FromCheckName(checkName CheckName) (Check, error) {
 		return NewHealthCheck(), nil
 	case KVv2Integrity:
 		return NewKVv2IntegrityCheck(), nil
-	case Namespace, RecoveryKeyRotation, MixedVersionForwarding, AutoUnsealRestart:
+	case Namespace:
+		return NewNamespaceCheck(), nil
+	case RecoveryKeyRotation, MixedVersionForwarding, AutoUnsealRestart:
 		return nil, fmt.Errorf("check %q not implemented yet", string(checkName))
 	default:
 		return nil, fmt.Errorf("unknown check: %s", string(checkName))
