@@ -14,8 +14,8 @@ const (
 	kvv2Value      = "known-value"
 )
 
-func setupKVv2(ctx context.Context, client *api.Client) error {
-	err := client.Sys().Mount(kvv2MountPath, &api.MountInput{
+func setupKVv2(ctx context.Context, client *api.Client, mountPath, secretPath, value string) error {
+	err := client.Sys().Mount(mountPath, &api.MountInput{
 		Type: "kv",
 		Options: map[string]string{
 			"version": "2",
@@ -26,8 +26,8 @@ func setupKVv2(ctx context.Context, client *api.Client) error {
 	}
 
 	for {
-		_, err = client.KVv2(kvv2MountPath).Put(ctx, kvv2SecretPath, map[string]any{
-			"value": kvv2Value,
+		_, err = client.KVv2(mountPath).Put(ctx, secretPath, map[string]any{
+			"value": value,
 		})
 		if err == nil || ctx.Err() != nil {
 			break
@@ -43,14 +43,14 @@ func setupKVv2(ctx context.Context, client *api.Client) error {
 	return nil
 }
 
-func verifyKVv2(ctx context.Context, client *api.Client) error {
-	secret, err := client.KVv2(kvv2MountPath).Get(ctx, kvv2SecretPath)
+func verifyKVv2(ctx context.Context, client *api.Client, mountPath, secretPath, want string) error {
+	secret, err := client.KVv2(mountPath).Get(ctx, secretPath)
 	for err != nil && ctx.Err() == nil {
 		time.Sleep(500 * time.Millisecond)
 		if ctx.Err() != nil {
 			break
 		}
-		secret, err = client.KVv2(kvv2MountPath).Get(ctx, kvv2SecretPath)
+		secret, err = client.KVv2(mountPath).Get(ctx, secretPath)
 	}
 	if err != nil {
 		return fmt.Errorf("error while trying to read kv: %w", err)
@@ -58,8 +58,8 @@ func verifyKVv2(ctx context.Context, client *api.Client) error {
 	if secret == nil || secret.Data == nil {
 		return fmt.Errorf("kv secret is empty")
 	}
-	if valueGot := secret.Data["value"]; valueGot != kvv2Value {
-		return fmt.Errorf("read value from kv is not the same: got = %v, want = %v", valueGot, kvv2Value)
+	if valueGot := secret.Data["value"]; valueGot != want {
+		return fmt.Errorf("read value from kv is not the same: got = %v, want = %v", valueGot, want)
 	}
 	return nil
 }

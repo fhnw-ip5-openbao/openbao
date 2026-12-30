@@ -26,8 +26,7 @@ func (k *KVv2IntegrityCheck) Before(ctx context.Context, checkCtx *CheckContext)
 	}
 
 	client := nodes[activeIdx].APIClient()
-	setupKVv2(ctx, client)
-	return nil
+	return setupKVv2(ctx, client, kvv2MountPath, kvv2SecretPath, kvv2Value)
 }
 
 func (k *KVv2IntegrityCheck) AfterNode(ctx context.Context, checkCtx *CheckContext) error {
@@ -37,7 +36,7 @@ func (k *KVv2IntegrityCheck) AfterNode(ctx context.Context, checkCtx *CheckConte
 func (k *KVv2IntegrityCheck) After(ctx context.Context, checkCtx *CheckContext) error {
 	nodes := checkCtx.Cluster.ClusterNodes
 	for i, node := range nodes {
-		if err := verifyKVv2(ctx, node.APIClient()); err != nil {
+		if err := verifyKVv2(ctx, node.APIClient(), kvv2MountPath, kvv2SecretPath, kvv2Value); err != nil {
 			return fmt.Errorf("node %d (%s): %w", i, node.Name(), err)
 		}
 	}

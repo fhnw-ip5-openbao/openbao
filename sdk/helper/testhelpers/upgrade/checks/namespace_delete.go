@@ -40,7 +40,7 @@ func (n namespaceCheck) Before(ctx context.Context, checkCtx *CheckContext) erro
 	}
 
 	nsClient := client.WithNamespace(namespaceName)
-	return setupKVv2(ctx, nsClient)
+	return setupKVv2(ctx, nsClient, kvv2MountPath, kvv2SecretPath, kvv2Value)
 }
 
 func (n namespaceCheck) AfterNode(ctx context.Context, checkCtx *CheckContext) error {
@@ -71,7 +71,7 @@ func (n namespaceCheck) After(ctx context.Context, checkCtx *CheckContext) error
 	if nsOutput.Tainted == true {
 		return fmt.Errorf("namespace %q is tainted", namespaceName)
 	}
-	if err := verifyKVv2(ctx, client.WithNamespace(namespaceName)); err != nil {
+	if err := verifyKVv2(ctx, client.WithNamespace(namespaceName), kvv2MountPath, kvv2SecretPath, kvv2Value); err != nil {
 		return fmt.Errorf("namespace %q: %w", namespaceName, err)
 	}
 
